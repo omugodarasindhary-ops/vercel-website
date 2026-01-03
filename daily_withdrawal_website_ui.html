@@ -1,0 +1,258 @@
+# COMPLETE DEMO WEBSITE (FREE)
+
+⚠️ **IMPORTANT**: Ye project **learning / demo purpose** ke liye hai. Isme koi guaranteed earning, auto payout ya fraud logic nahi hai. Sab kuch **manual admin control** me hai.
+
+---
+
+## 📂 FINAL FOLDER STRUCTURE
+
+```
+/htdocs
+ ├── index.php
+ ├── config.php
+ ├── register.php
+ ├── login.php
+ ├── dashboard.php
+ ├── payment.php
+ ├── upload_payment.php
+ ├── withdraw.php
+ ├── logout.php
+ ├── uploads/
+ └── admin/
+      ├── login.php
+      ├── dashboard.php
+      ├── payments.php
+      ├── withdraws.php
+      └── logout.php
+```
+
+---
+
+## 🗄️ DATABASE (phpMyAdmin)
+**Database name:** `demo_site`
+
+```sql
+CREATE TABLE users (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ name VARCHAR(100),
+ email VARCHAR(100),
+ password VARCHAR(100),
+ balance INT DEFAULT 0
+);
+
+CREATE TABLE payments (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ user_email VARCHAR(100),
+ screenshot VARCHAR(255),
+ status VARCHAR(20) DEFAULT 'Pending'
+);
+
+CREATE TABLE withdraw (
+ id INT AUTO_INCREMENT PRIMARY KEY,
+ user_email VARCHAR(100),
+ amount INT,
+ status VARCHAR(20) DEFAULT 'Pending'
+);
+```
+
+---
+
+## 🔗 config.php
+```php
+<?php
+$conn = mysqli_connect("localhost","root","","demo_site");
+if(!$conn){ die("DB Error"); }
+?>
+```
+
+---
+
+## 🏠 index.php (Home / Plan Page)
+```php
+<?php session_start(); ?>
+<h2>₹99 Demo Plan</h2>
+<p>Daily: ₹45 (Example)</p>
+<?php if(!isset($_SESSION['user'])){ ?>
+<a href="register.php">Register</a> | <a href="login.php">Login</a>
+<?php } else { ?>
+<a href="dashboard.php">Dashboard</a>
+<?php } ?>
+```
+
+---
+
+## 👤 register.php
+```php
+<?php include "config.php";
+if(isset($_POST['register'])){
+ $n=$_POST['name']; $e=$_POST['email']; $p=$_POST['password'];
+ mysqli_query($conn,"INSERT INTO users(name,email,password) VALUES('$n','$e','$p')");
+ echo "Registered. <a href='login.php'>Login</a>";
+}
+?>
+<form method="post">
+<input name="name" placeholder="Name" required><br>
+<input name="email" placeholder="Email" required><br>
+<input name="password" placeholder="Password" required><br>
+<button name="register">Register</button>
+</form>
+```
+
+---
+
+## 🔐 login.php
+```php
+<?php session_start(); include "config.php";
+if(isset($_POST['login'])){
+ $e=$_POST['email']; $p=$_POST['password'];
+ $q=mysqli_query($conn,"SELECT * FROM users WHERE email='$e' AND password='$p'");
+ if(mysqli_num_rows($q)>0){ $_SESSION['user']=$e; header("Location: dashboard.php"); }
+ else echo "Invalid";
+}
+?>
+<form method="post">
+<input name="email" placeholder="Email"><br>
+<input name="password" placeholder="Password"><br>
+<button name="login">Login</button>
+</form>
+```
+
+---
+
+## 📊 dashboard.php
+```php
+<?php session_start(); include "config.php";
+if(!isset($_SESSION['user'])) header("Location: login.php");
+$e=$_SESSION['user'];
+$u=mysqli_fetch_assoc(mysqli_query($conn,"SELECT * FROM users WHERE email='$e'"));
+?>
+<h3>Welcome <?php echo $u['name']; ?></h3>
+<p>Balance: ₹<?php echo $u['balance']; ?></p>
+<a href="payment.php">Pay ₹99</a><br>
+<a href="withdraw.php">Withdraw</a><br>
+<a href="logout.php">Logout</a>
+```
+
+---
+
+## 💳 payment.php
+```php
+<h3>Pay ₹99</h3>
+<img src="qr.jpg" width="250"><br>
+UPI: BHARATPE.XXXX@fbpe
+<form action="upload_payment.php" method="post" enctype="multipart/form-data">
+<input type="file" name="shot" required>
+<button>Upload Screenshot</button>
+</form>
+```
+
+---
+
+## 📤 upload_payment.php
+```php
+<?php session_start(); include "config.php";
+$e=$_SESSION['user'];
+$f="uploads/".time().$_FILES['shot']['name'];
+move_uploaded_file($_FILES['shot']['tmp_name'],$f);
+mysqli_query($conn,"INSERT INTO payments(user_email,screenshot) VALUES('$e','$f')");
+echo "Payment submitted. Admin will verify.";
+?>
+```
+
+---
+
+## 🏧 withdraw.php
+```php
+<?php session_start(); include "config.php";
+$e=$_SESSION['user'];
+if(isset($_POST['w'])){
+ $a=$_POST['amount'];
+ mysqli_query($conn,"INSERT INTO withdraw(user_email,amount) VALUES('$e','$a')");
+ echo "Withdraw request sent";
+}
+?>
+<form method="post">
+<input name="amount" placeholder="Amount">
+<button name="w">Withdraw</button>
+</form>
+```
+
+---
+
+## 🚪 logout.php
+```php
+<?php session_start(); session_destroy(); header("Location: login.php"); ?>
+```
+
+---
+
+# 🔐 ADMIN PANEL
+
+## admin/login.php
+```php
+<?php session_start();
+if(isset($_POST['l'])){
+ if($_POST['u']=='admin' && $_POST['p']=='12345'){
+ $_SESSION['admin']=1; header("Location: dashboard.php"); }
+}
+?>
+<form method="post">
+<input name="u" placeholder="Admin">
+<input name="p" placeholder="Password">
+<button name="l">Login</button>
+</form>
+```
+
+---
+
+## admin/dashboard.php
+```php
+<?php session_start(); if(!isset($_SESSION['admin'])) header("Location: login.php"); ?>
+<h2>Admin Panel</h2>
+<a href="payments.php">Payments</a><br>
+<a href="withdraws.php">Withdraws</a><br>
+<a href="logout.php">Logout</a>
+```
+
+---
+
+## admin/payments.php
+```php
+<?php include "../config.php";
+$q=mysqli_query($conn,"SELECT * FROM payments");
+while($r=mysqli_fetch_assoc($q)){
+ echo $r['user_email']."<br><img src='../".$r['screenshot']."' width='150'><hr>";
+}
+?>
+```
+
+---
+
+## admin/withdraws.php
+```php
+<?php include "../config.php";
+$q=mysqli_query($conn,"SELECT * FROM withdraw");
+while($r=mysqli_fetch_assoc($q)){
+ echo $r['user_email']." - ₹".$r['amount']." - ".$r['status']."<hr>";
+}
+?>
+```
+
+---
+
+## admin/logout.php
+```php
+<?php session_start(); session_destroy(); header("Location: login.php"); ?>
+```
+
+---
+
+✅ **PROJECT COMPLETE (FREE)**
+
+Agar chaho to next:
+- UI design
+- Password encryption
+- Admin balance add button
+- Daily demo credit button
+
+👉 Batao next kya upgrade chahiye
